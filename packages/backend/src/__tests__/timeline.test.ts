@@ -10,7 +10,6 @@ import {
   fastInsulinEntries,
   logMeal,
 } from "../domain/timeline.js";
-import { sequentialIds } from "./sequential-ids.js";
 
 const fast: FastInsulinEntry = {
   id: "f",
@@ -102,6 +101,10 @@ describe("logging a meal", () => {
     total_units: 3,
   };
   const now = new Date("2026-06-13T12:00:00.000Z");
+  const ids = {
+    meal_entry_id: "11111111-1111-4111-8111-111111111111",
+    insulin_entry_id: "22222222-2222-4222-8222-222222222222",
+  };
 
   it("dates the meal after the pre-bolus but the insulin now", () => {
     const { meal, insulin } = logMeal(
@@ -110,7 +113,7 @@ describe("logging a meal", () => {
       15,
       "novorapid",
       now,
-      sequentialIds(),
+      ids,
       "Europe/Berlin",
     );
     expect(meal.timestamp).toBe("2026-06-13T12:15:00.000Z");
@@ -125,7 +128,7 @@ describe("logging a meal", () => {
       0,
       "novorapid",
       now,
-      sequentialIds(),
+      ids,
       "Asia/Tokyo",
     );
     expect(meal.time_zone).toBe("Asia/Tokyo");
@@ -134,8 +137,7 @@ describe("logging a meal", () => {
 
   it("logs no insulin entry for zero units", () => {
     expect(
-      logMeal(result, 0, 0, "novorapid", now, sequentialIds(), "Europe/Berlin")
-        .insulin,
+      logMeal(result, 0, 0, "novorapid", now, ids, "Europe/Berlin").insulin,
     ).toBeNull();
   });
 });

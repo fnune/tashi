@@ -9,6 +9,7 @@ import type {
 import { getBasalInsulinProfile, getBolusInsulinProfile } from "@tashi/shared";
 import { useEffect, useState } from "react";
 import * as api from "../api.js";
+import { newEntryId } from "../entry-ids.js";
 import { parseGlucoseInput } from "../glucoseLabels.js";
 import { apiErrorText, type Language, t } from "../i18n.js";
 import { FoodList, UnitsSummary } from "./UnitsResult.js";
@@ -197,6 +198,7 @@ function EntryEditor({
   const [readingText, setReadingText] = useState(
     entry?.type === "glucose_reading" ? decimal.format(entry.value) : "",
   );
+  const [newEntryIdForThisForm] = useState(newEntryId);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const { value: reading, error: readingError } = parseGlucoseInput(
@@ -215,6 +217,7 @@ function EntryEditor({
         const saved =
           entry ??
           (await api.createTimelineEntry({
+            id: newEntryIdForThisForm,
             type: "glucose_reading",
             value: reading,
             unit: settings.glucose_unit,
@@ -225,7 +228,13 @@ function EntryEditor({
           timestamp,
         });
       } else if (type !== "glucose_reading") {
-        const saved = entry ?? (await api.createTimelineEntry({ type, units }));
+        const saved =
+          entry ??
+          (await api.createTimelineEntry({
+            id: newEntryIdForThisForm,
+            type,
+            units,
+          }));
         await api.updateTimelineEntry(saved.id, { type, units, timestamp });
       }
       onDone();

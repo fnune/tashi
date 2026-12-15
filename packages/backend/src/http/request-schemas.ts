@@ -35,17 +35,22 @@ export const connectAiSchema = z.object({
 
 export const chooseAiModelSchema = z.object({ model: z.string() });
 
+const entryIdSchema = z.string().uuid().toLowerCase();
+
 export const createTimelineSchema = z
   .discriminatedUnion("type", [
     z.object({
+      id: entryIdSchema.optional(),
       type: z.literal("fast_insulin"),
       units: z.number().positive(),
     }),
     z.object({
+      id: entryIdSchema.optional(),
       type: z.literal("slow_insulin"),
       units: z.number().positive(),
     }),
     z.object({
+      id: entryIdSchema.optional(),
       type: z.literal("glucose_reading"),
       value: z.number().positive(),
       unit: z.union([z.literal("mg/dL"), z.literal("mmol/L")]),
@@ -71,6 +76,8 @@ export const logMealSchema = z.object({
     trace: parseTraceSchema.optional(),
   }),
   units: z.number().min(0),
+  meal_entry_id: entryIdSchema.optional(),
+  insulin_entry_id: entryIdSchema.optional(),
   pre_bolus_minutes: z.number().int().min(0).max(60).default(0),
   injected_at: isoTimestampSchema.optional(),
 });

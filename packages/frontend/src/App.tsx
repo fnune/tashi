@@ -39,6 +39,7 @@ const INITIAL_FORM: CalculatorFormState = {
   units: 0,
   calculatedAt: null,
   injectedAt: null,
+  entryIds: null,
 };
 
 function deviceStore(): KeyValueStore | null {

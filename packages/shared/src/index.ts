@@ -128,6 +128,7 @@ export type {
   LogMealRequest,
   LogMealResponse,
   MealEntry,
+  MealEntryIds,
   MealWindow,
   ParsedFoodItem,
   ParseTrace,

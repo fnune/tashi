@@ -40,7 +40,7 @@ export function restorePendingCalculation(
     store.removeItem(PENDING_CALCULATION_KEY);
     return null;
   }
-  return saved;
+  return { ...saved, entryIds: saved.entryIds ?? null };
 }
 
 function isPendingCalculation(
@@ -56,11 +56,25 @@ function isPendingCalculation(
     typeof form.calculatedAt === "string" &&
     !Number.isNaN(Date.parse(form.calculatedAt)) &&
     (form.injectedAt === null || typeof form.injectedAt === "string") &&
+    (form.entryIds === undefined ||
+      form.entryIds === null ||
+      isMealEntryIds(form.entryIds)) &&
     typeof result === "object" &&
     result !== null &&
     "items" in result &&
     Array.isArray(result.items) &&
     "carb_units" in result &&
     typeof result.carb_units === "number"
+  );
+}
+
+function isMealEntryIds(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "meal_entry_id" in value &&
+    typeof value.meal_entry_id === "string" &&
+    "insulin_entry_id" in value &&
+    typeof value.insulin_entry_id === "string"
   );
 }

@@ -71,6 +71,9 @@ export function createInMemoryRepositories(): Repositories {
         return found ? structuredClone(found) : null;
       },
       add: async (entries) => {
+        if (entries.some((entry) => timeline.some((e) => e.id === entry.id))) {
+          throw new Error("UNIQUE constraint failed: timeline.id");
+        }
         timeline = [...timeline, ...structuredClone(entries)];
       },
       replace: async (entry) => {

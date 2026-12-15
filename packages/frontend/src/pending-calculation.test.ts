@@ -26,6 +26,10 @@ const pending: CalculatorFormState = {
   units: 4.5,
   calculatedAt: CALCULATED_AT.toISOString(),
   injectedAt: null,
+  entryIds: {
+    meal_entry_id: "3f1c2a9e-5b7d-4e8a-9c01-2d3e4f5a6b7c",
+    insulin_entry_id: "8a7b6c5d-4e3f-4a1b-8c2d-9e0f1a2b3c4d",
+  },
   result: {
     id: "calc-1",
     timestamp: "2026-10-31T12:05:00.000Z",
@@ -48,6 +52,21 @@ describe("a calculation that was not logged", () => {
     expect(restorePendingCalculation(store, later(45 * 60_000))).toEqual(
       pending,
     );
+  });
+
+  it("keeps the ids it is logged with, so logging again after a reload stores it once", () => {
+    const store = memoryStore();
+    savePendingCalculation(store, pending);
+    expect(restorePendingCalculation(store, later(0))?.entryIds).toEqual(
+      pending.entryIds,
+    );
+  });
+
+  it("comes back without ids when it was saved before calculations had them", () => {
+    const store = memoryStore();
+    const { entryIds: _, ...saved } = pending;
+    store.setItem(PENDING_CALCULATION_KEY, JSON.stringify(saved));
+    expect(restorePendingCalculation(store, later(0))?.entryIds).toBeNull();
   });
 
   it("is forgotten once it is logged or cleared", () => {

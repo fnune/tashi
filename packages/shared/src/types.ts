@@ -226,7 +226,12 @@ export type CalculateResponse =
       message: string;
     };
 
-export interface LogMealRequest {
+export interface MealEntryIds {
+  meal_entry_id: string;
+  insulin_entry_id: string;
+}
+
+export interface LogMealRequest extends Partial<MealEntryIds> {
   result: CalculationResult;
   units: number;
   pre_bolus_minutes?: number;
@@ -263,6 +268,7 @@ export interface ImportEntriesRequest {
 export interface LogMealResponse {
   meal_entry_id: string;
   insulin_entry_id: string | null;
+  units: number;
 }
 
 export type ApiErrorCode =
@@ -342,10 +348,11 @@ export interface ErrorResponse {
   looked_up?: string[];
 }
 
-export type CreateTimelineRequest =
+export type CreateTimelineRequest = { id?: string } & (
   | { type: "fast_insulin"; units: number }
   | { type: "slow_insulin"; units: number }
-  | { type: "glucose_reading"; value: number; unit: GlucoseUnit };
+  | { type: "glucose_reading"; value: number; unit: GlucoseUnit }
+);
 
 export type UpdateTimelineRequest =
   | { type: "meal"; timestamp?: string }

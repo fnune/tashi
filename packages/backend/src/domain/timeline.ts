@@ -3,11 +3,11 @@ import type {
   CalculationResult,
   FastInsulinEntry,
   MealEntry,
+  MealEntryIds,
   TimelineEntry,
   UpdateTimelineRequest,
 } from "@tashi/shared";
 import { isPlausibleGlucose } from "@tashi/shared";
-import type { IdGenerator } from "./ids.js";
 
 export function fastInsulinEntries(
   timeline: TimelineEntry[],
@@ -77,11 +77,11 @@ export function logMeal(
   preBolusMinutes: number,
   bolusInsulinId: BolusInsulinId,
   injectedAt: Date,
-  newId: IdGenerator,
+  ids: MealEntryIds,
   timeZone: string,
 ): LoggedMeal {
   const meal: MealEntry = {
-    id: newId(),
+    id: ids.meal_entry_id,
     timestamp: new Date(
       injectedAt.getTime() + preBolusMinutes * 60_000,
     ).toISOString(),
@@ -101,7 +101,7 @@ export function logMeal(
   const insulin: FastInsulinEntry | null =
     units > 0
       ? {
-          id: newId(),
+          id: ids.insulin_entry_id,
           timestamp: injectedAt.toISOString(),
           time_zone: timeZone,
           type: "fast_insulin",

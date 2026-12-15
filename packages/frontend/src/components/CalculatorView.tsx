@@ -3,6 +3,7 @@ import type {
   CalculationResult,
   CalculationStep,
   InsulinOnBoard,
+  MealEntryIds,
   Settings,
   TimelineEntry,
 } from "@tashi/shared";
@@ -21,6 +22,7 @@ import {
   useState,
 } from "react";
 import * as api from "../api.js";
+import { newMealEntryIds } from "../entry-ids.js";
 import { apiErrorText, type Language, t } from "../i18n.js";
 import { CalculationProgress } from "./CalculationProgress.js";
 import { ProfileChips } from "./ProfileChips.js";
@@ -43,6 +45,7 @@ export interface CalculatorFormState {
   units: number;
   calculatedAt: string | null;
   injectedAt: string | null;
+  entryIds: MealEntryIds | null;
 }
 
 interface CalculatorViewProps {
@@ -94,8 +97,15 @@ export function CalculatorView({
   formState,
   onFormChange,
 }: CalculatorViewProps) {
-  const { foodText, preBolusMinutes, result, units, calculatedAt, injectedAt } =
-    formState;
+  const {
+    foodText,
+    preBolusMinutes,
+    result,
+    units,
+    calculatedAt,
+    injectedAt,
+    entryIds,
+  } = formState;
   const loggedLate =
     calculatedAt !== null &&
     Date.now() - Date.parse(calculatedAt) >= LOGGED_LATE_AFTER_MINUTES * 60_000;
@@ -171,6 +181,7 @@ export function CalculatorView({
           units: totalUnits(res.result) ?? 0,
           calculatedAt: new Date().toISOString(),
           injectedAt: null,
+          entryIds: newMealEntryIds(),
         });
       } else {
         setClarification({ kind: res.status, message: res.message });
@@ -203,18 +214,19 @@ export function CalculatorView({
     setLogging(true);
     setError(null);
     try {
-      await api.logMeal({
+      const logged = await api.logMeal({
         result: meal,
         units,
         pre_bolus_minutes: preBolusMinutes,
         ...(loggedLate ? { injected_at: injectedAt ?? calculatedAt } : {}),
+        ...entryIds,
       });
       const decimal = numberFormat(lang);
       setLogged(
-        units > 0
+        logged.units > 0
           ? t(lang, "loggedMealAndUnits").replace(
               "{units}",
-              decimal.format(units),
+              decimal.format(logged.units),
             )
           : t(lang, "loggedMealOnly"),
       );
@@ -223,6 +235,7 @@ export function CalculatorView({
         foodText: "",
         calculatedAt: null,
         injectedAt: null,
+        entryIds: null,
       });
       onDataChanged();
     } catch (err) {

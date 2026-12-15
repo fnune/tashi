@@ -238,6 +238,68 @@ describe("API routes", () => {
     expect(await readTimeline(app)).toHaveLength(0);
   });
 
+  const mealEntryIds = {
+    meal_entry_id: "3f1c2a9e-5b7d-4e8a-9c01-2d3e4f5a6b7c",
+    insulin_entry_id: "8a7b6c5d-4e3f-4a1b-8c2d-9e0f1a2b3c4d",
+  };
+
+  async function calculatedRice() {
+    parser.setResponse("rice", [carbItem(30)]);
+    await repositories.settings.save(configured());
+    return expectOkResponse(
+      (await (
+        await postJson(app, "/api/calculate", { food_description: "rice" })
+      ).json()) as CalculateResponse,
+    ).result;
+  }
+
+  it("POST /api/meals repeated with the same entry ids logs the meal and its insulin once", async () => {
+    const result = await calculatedRice();
+    const meal = { result, units: 2.5, ...mealEntryIds };
+
+    const first = await (await postJson(app, "/api/meals", meal)).json();
+    const repeat = await postJson(app, "/api/meals", { ...meal, units: 4 });
+
+    expect(repeat.status).toBe(200);
+    expect(await repeat.json()).toEqual(first);
+    expect(first).toEqual({ ...mealEntryIds, units: 2.5 });
+    expect(await readTimeline(app)).toHaveLength(2);
+  });
+
+  it("POST /api/meals sent twice at once logs the meal and its insulin once", async () => {
+    const result = await calculatedRice();
+    const meal = { result, units: 2.5, ...mealEntryIds };
+
+    const responses = await Promise.all([
+      postJson(app, "/api/meals", meal),
+      postJson(app, "/api/meals", meal),
+    ]);
+
+    expect(responses.map((res) => res.status)).toEqual([200, 200]);
+    expect(await readTimeline(app)).toHaveLength(2);
+  });
+
+  it("POST /api/timeline repeated with the same id adds the insulin once", async () => {
+    await repositories.settings.save(configured());
+    const id = "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b";
+
+    const first = await (
+      await postJson(app, "/api/timeline", {
+        id,
+        type: "fast_insulin",
+        units: 2,
+      })
+    ).json();
+    const repeat = await postJson(app, "/api/timeline", {
+      id,
+      type: "fast_insulin",
+      units: 2,
+    });
+
+    expect(await repeat.json()).toEqual(first);
+    expect(await readTimeline(app)).toHaveLength(1);
+  });
+
   it("POST /api/calculate errors with a code when no insulin is configured", async () => {
     parser.setResponse("carbs", [carbItem(50)]);
 
