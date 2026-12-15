@@ -14,7 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: corepack enable
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --store-dir ~/.local/share/pnpm/store
       - run: pnpm --filter @tashi/shared build
       - run: pnpm check
       - run: pnpm typecheck
