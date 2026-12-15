@@ -63,6 +63,7 @@ test.describe("reporting a problem while signed out", () => {
     await page.getByRole("button", { name: "Set up Tashi" }).click();
     await goTo(page, "Settings");
     await page.getByRole("button", { name: /Sign out/ }).click();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
     await page.getByRole("button", { name: "Report a problem" }).click();
     const sheet = page.getByRole("dialog");
