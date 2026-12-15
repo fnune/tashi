@@ -21,7 +21,8 @@ import { sequentialIds } from "./sequential-ids.js";
 import { signedIn, TEST_DATA_KEY, testAiConnections } from "./signed-in.js";
 
 const WORKERS_FREE_CPU_MS = 10;
-const BUDGET_MS = WORKERS_FREE_CPU_MS / 2;
+const BUDGET_MS_ON_A_RYZEN_5650U = WORKERS_FREE_CPU_MS / 2;
+const REFERENCE_WORK_MS_ON_A_RYZEN_5650U = 2.1;
 const RUNS = 9;
 
 const MEAL =
@@ -36,6 +37,42 @@ const SEARCHES = [
 let catalogFiles: Map<string, string>;
 let searchIndex: SearchIndex;
 let fdcIds: number[];
+let budgetMs: number;
+
+function referenceWork(): number {
+  const foods = Array.from({ length: 2000 }, (_, i) => ({
+    id: i,
+    name: `food ${i} white rice cooked with chicken breast`,
+    carbs: ((i * 7919) % 1000) / 10,
+    tags: ["cooked", "grain", String(i)],
+  }));
+  const copy: typeof foods = JSON.parse(JSON.stringify(foods));
+  copy.sort((a, b) => a.carbs - b.carbs || a.name.localeCompare(b.name));
+  return copy.filter((food) => food.name.includes("9")).length;
+}
+
+function medianReferenceWorkMs(): number {
+  const times: number[] = [];
+  for (let run = 0; run < RUNS; run++) {
+    const start = process.cpuUsage();
+    referenceWork();
+    const used = process.cpuUsage(start);
+    times.push((used.user + used.system) / 1000);
+  }
+  times.sort((a, b) => a - b);
+  return times[Math.floor(RUNS / 2)] ?? Number.POSITIVE_INFINITY;
+}
+
+function warmMedianReferenceWorkMs(): number {
+  medianReferenceWorkMs();
+  return medianReferenceWorkMs();
+}
+
+beforeAll(() => {
+  const slowdown =
+    warmMedianReferenceWorkMs() / REFERENCE_WORK_MS_ON_A_RYZEN_5650U;
+  budgetMs = BUDGET_MS_ON_A_RYZEN_5650U * slowdown;
+});
 
 beforeAll(async () => {
   const build = await readCatalogFile(
@@ -180,7 +217,7 @@ describe("CPU per request, with cold caches, stays within half the Workers Free 
           app.request("/api/calculate", json({ food_description: MEAL })),
       };
     });
-    expect(cpu).toBeLessThan(BUDGET_MS);
+    expect(cpu).toBeLessThan(budgetMs);
   });
 
   it("pages through a long timeline", async () => {
@@ -197,7 +234,7 @@ describe("CPU per request, with cold caches, stays within half the Workers Free 
       );
       return { measure: () => app.request("/api/timeline?limit=50") };
     });
-    expect(cpu).toBeLessThan(BUDGET_MS);
+    expect(cpu).toBeLessThan(budgetMs);
   });
 
   it("saves the settings", async () => {
@@ -209,6 +246,6 @@ describe("CPU per request, with cold caches, stays within half the Workers Free 
           app.request("/api/settings", { ...json(settings), method: "PUT" }),
       };
     });
-    expect(cpu).toBeLessThan(BUDGET_MS);
+    expect(cpu).toBeLessThan(budgetMs);
   });
 });
