@@ -95,10 +95,11 @@ const translations = {
     usageCostUnknown: "Cost unknown",
     apiKeyExplainer:
       "Tashi sends each meal description to Anthropic to read the foods and weights, and you pay Anthropic for that use. The key stays on your server, encrypted, and is never shown again.",
-    apiKeyGet: "Get a key at console.anthropic.com",
-    apiKeyStep1: "Create an account at console.anthropic.com.",
+    apiKeyGet: "Get a key in the Claude Console",
+    apiKeyStep1:
+      "Create an account in the Claude Console, at platform.claude.com.",
     apiKeyStep2:
-      "Under Billing, add a little credit. A calculation costs a fraction of a cent.",
+      "Under Billing, add a little credit, and under Spend limits set a monthly limit. A calculation costs a fraction of a cent.",
     apiKeyStep3: "Under API keys, create a key, copy it and paste it here.",
     apiKeyGuide: "Step-by-step guide",
     apiKeyPlaceholder: "sk-ant-...",
@@ -311,7 +312,7 @@ const translations = {
     signedInAs: "Signed in as",
     signed_out: "Sign in to continue.",
     credit_exhausted:
-      "Your Anthropic credit has run out. Add credit at console.anthropic.com, under Billing, then calculate again.",
+      "Your Anthropic credit has run out. Add credit in the Claude Console at platform.claude.com, under Billing, or raise your spend limit there, then calculate again.",
     sign_in_failed: "That name and password do not match.",
     sign_in_throttled: "Too many attempts. Wait a moment and try again.",
     password_too_short: "The password needs at least 12 characters.",
@@ -478,10 +479,11 @@ const translations = {
     usageCostUnknown: "Coste desconocido",
     apiKeyExplainer:
       "Tashi envía cada descripción de comida a Anthropic para leer los alimentos y pesos, y pagas a Anthropic por ese uso. La clave se queda en tu servidor, cifrada, y no se vuelve a mostrar.",
-    apiKeyGet: "Consigue una clave en console.anthropic.com",
-    apiKeyStep1: "Crea una cuenta en console.anthropic.com.",
+    apiKeyGet: "Consigue una clave en la Claude Console",
+    apiKeyStep1:
+      "Crea una cuenta en la Claude Console, en platform.claude.com.",
     apiKeyStep2:
-      "En Billing, añade un poco de crédito. Un cálculo cuesta una fracción de céntimo.",
+      "En Billing, añade un poco de crédito, y en Spend limits pon un límite mensual. Un cálculo cuesta una fracción de céntimo.",
     apiKeyStep3: "En API keys, crea una clave, cópiala y pégala aquí.",
     apiKeyGuide: "Guía paso a paso",
     apiKeyPlaceholder: "sk-ant-...",
@@ -696,7 +698,7 @@ const translations = {
     signedInAs: "Has entrado como",
     signed_out: "Entra para continuar.",
     credit_exhausted:
-      "Se ha acabado tu crédito de Anthropic. Añade crédito en console.anthropic.com, en Billing, y vuelve a calcular.",
+      "Se ha acabado tu crédito de Anthropic. Añade crédito en la Claude Console, en platform.claude.com, en Billing, o sube allí tu límite de gasto, y vuelve a calcular.",
     sign_in_failed: "Ese nombre y esa contraseña no coinciden.",
     sign_in_throttled:
       "Demasiados intentos. Espera un momento y vuelve a intentarlo.",

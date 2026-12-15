@@ -28,27 +28,30 @@ You now have your own copy at `github.com/your-name/tashi`. Leave that tab open.
 
 1. In Cloudflare, open **Workers & Pages** in the menu on the left, then press **Create application**.
 2. Choose **Import a repository** (or **Connect GitHub**). A GitHub window opens asking what Cloudflare may see: choose **Only select repositories**, pick **tashi**, and press **Install & Authorize**.
-3. Back in Cloudflare, pick your `tashi` repository. Keep the project name `tashi` and **leave every other setting as it is.**
+3. Back in Cloudflare, pick your `tashi` repository. Keep the project name `tashi`: the build fails under any other name, since it has to match the name in your copy. **Leave every other setting as it is.**
 4. Press **Create and deploy** (or **Deploy**).
 
 Cloudflare now builds Tashi, which takes about a minute. It also creates Tashi's database by itself; you don't need to make one.
 
 ## 4. Set up Tashi with the link from the build
 
-When the build finishes, its log ends with a large frame:
+When the build finishes, its log shows the setup link near the end, between two large frames:
 
 ```
-██████████████████████████████████████████████████████
-█ TASHI IS READY TO BE SET UP                        █
-█                                                    █
-█ Open this link to choose your name and password:   █
-█                                                    █
-█ https://tashi.your-name.workers.dev/setup?token=…  █
-██████████████████████████████████████████████████████
+████████████████████████████████████████████
+█ TASHI IS READY TO BE SET UP              █
+█ Open this link to choose your name and … █
+████████████████████████████████████████████
+
+https://tashi.your-name.workers.dev/setup?token=…
+
+████████████████████████████████████████████
+█ Only someone with this link can set …    █
+████████████████████████████████████████████
 ```
 
-1. If the log is not on screen, open your `tashi` Worker in Cloudflare, then **Deployments**, then the latest build, and scroll to the end of its log.
-2. Open the link in that frame. If the frame instead asks you to add `/setup?token=…` to your Tashi's address, open your `tashi` Worker in Cloudflare, copy the address it shows under **Domains & Routes** (ending in `workers.dev`), and add that part to the end.
+1. If the log is not on screen, open your `tashi` Worker in Cloudflare, then **Deployments**, then the latest build, and scroll to near the end of its log. A few lines from Cloudflare may follow the frames.
+2. Open the link between the frames: a triple click selects all of it. If the log shows only `/setup?token=…` and asks you to put your Tashi's address in front, open your `tashi` Worker in Cloudflare, copy the address it shows under **Domains & Routes** (ending in `workers.dev`), and add that part to the end.
 3. Choose your name and a password. The bar under the password shows how strong it is; four or more random words make a strong password that is easy to type. Press **Set up Tashi**.
 
 Tashi opens, signed in. Keep the password in your password manager.
@@ -57,10 +60,11 @@ Until someone uses that link, your Tashi's address shows only "Not found", so no
 
 ## 5. Give Tashi your Anthropic key
 
-1. Go to [console.anthropic.com](https://console.anthropic.com) and create an account.
-2. Open **Billing** and add some credit, for example $5.
-3. Open **API keys**, press **Create key**, name it "Tashi", and copy it. It starts with `sk-ant-`.
-4. In Tashi, open **Settings**, then **AI food reading**, then **Anthropic API key**. Paste the key and press **Save**.
+1. Go to the [Claude Console](https://platform.claude.com) and create an account.
+2. Open [Billing](https://platform.claude.com/settings/billing) and add some credit, for example $5.
+3. Open [Spend limits](https://platform.claude.com/settings/spend-limits) and set a monthly limit, for example $5, so a mistake can never cost more than that.
+4. Open [API keys](https://platform.claude.com/settings/keys), press **Create key**, name it "Tashi", and copy it. It starts with `sk-ant-`.
+5. In Tashi, open **Settings**, then **AI food reading**, then **Anthropic API key**. Paste the key and press **Save**.
 
 Tashi checks the key with Anthropic before keeping it, and stores it encrypted. Below it, Settings shows how many calculations you have made this month and roughly what they cost.
 
@@ -68,6 +72,7 @@ Tashi checks the key with Anthropic before keeping it, and stores it encrypted. 
 
 1. Open your Tashi's address on your phone and sign in.
 2. Add it to the home screen. On iPhone: the share button, then **Add to Home Screen**. On Android: the menu (three dots), then **Add to Home screen** or **Install app**.
+   On iPhone, open Tashi from the new icon and sign in once more: the icon keeps its own sign-in, apart from Safari's.
 3. In **Settings**, choose your insulin, your meal windows and your ratios.
 
 That's it. Tashi is ready to use.
@@ -89,7 +94,7 @@ In Tashi, open **Settings**, then **Your data**, then **Download a copy**, from 
 - **The setup link shows "Not found".** Each build makes a new link and only the newest works. Open the log of the latest build and use the link there. If you already set Tashi up, the link is closed: open your Tashi's address and sign in instead.
 - **I lost the setup link.** In Cloudflare, open your `tashi` Worker, then **Deployments**, and press **Retry build** on the latest one. The new build prints a new link.
 - **Calculating says the Anthropic key is missing or rejected.** Open **Settings**, **AI food reading**, and save a key again. Check that you copied all of it.
-- **Calculating says the Anthropic credit has run out.** Add credit at [console.anthropic.com](https://console.anthropic.com) under **Billing**, then calculate again.
+- **Calculating says the Anthropic credit has run out.** Add credit in the Claude Console under [Billing](https://platform.claude.com/settings/billing), then calculate again. If you set a spend limit, it may be the limit that was reached: raise it under [Spend limits](https://platform.claude.com/settings/spend-limits).
 - **Tashi says it is not answering, or something else fails.** Press **Report a problem** (in **Settings**, on the sign-in screen, or on the screen that says what went wrong). It opens a GitHub issue with what Tashi recorded; read it, add what you were doing, and submit it. For more detail, open your `tashi` Worker in Cloudflare, then **Observability**, and look for events marked as errors around that time.
 - **I forgot my password.** There is no reset yet, which is why a password manager and a copy of your diary matter. [Open an issue](https://github.com/fnune/tashi/issues) and we'll help you start over without losing the diary.
 

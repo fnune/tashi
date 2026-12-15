@@ -10,7 +10,7 @@ import { OptionList } from "./ui/OptionList.js";
 import { Sheet } from "./ui/Sheet.js";
 import "./ApiKeySettings.css";
 
-const CONSOLE_URL = "https://console.anthropic.com/settings/keys";
+const CONSOLE_URL = "https://platform.claude.com/settings/keys";
 const GUIDE_URL =
   "https://github.com/fnune/tashi/blob/main/docs/self-hosting.md#installing-on-cloudflare";
 

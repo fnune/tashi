@@ -15,7 +15,7 @@ const FALLBACK_MESSAGES: Record<ApiErrorCode, string> = {
     "Anthropic rejected the API key. Check it in settings and try again.",
   signed_out: "Sign in to continue.",
   credit_exhausted:
-    "The Anthropic credit has run out. Add credit at console.anthropic.com, under Billing, then calculate again.",
+    "The Anthropic credit has run out. Add credit in the Claude Console at platform.claude.com, under Billing, or raise your spend limit there, then calculate again.",
   sign_in_failed: "That name and password do not match.",
   sign_in_throttled: "Too many attempts. Wait a moment and try again.",
   password_too_short: "The password needs at least 8 characters.",
