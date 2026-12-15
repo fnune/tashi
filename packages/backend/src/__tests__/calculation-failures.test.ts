@@ -4,13 +4,16 @@ import {
   type ErrorResponse,
 } from "@tashi/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { AnthropicFoodParser } from "../data/anthropic-food-parser.js";
+import {
+  AnthropicFoodParser,
+  MODEL_REQUESTS_PER_CALCULATION,
+} from "../data/anthropic-food-parser.js";
 import { Calculator } from "../domain/calculator.js";
 import { systemClock } from "../domain/clock.js";
 import { DiaryImport } from "../domain/diary-import.js";
 import { InsulinUnits } from "../domain/insulin-units.js";
 import { KeyedFoodParser } from "../domain/keyed-food-parser.js";
-import { silentLogger } from "../domain/logger.js";
+import { type Logger, type LogRecord, silentLogger } from "../domain/logger.js";
 import { MeteredFoodParser } from "../domain/model-usage.js";
 import { ProblemLog } from "../domain/problems.js";
 import type { Repositories } from "../domain/repositories.js";
@@ -18,6 +21,7 @@ import { TimelineService } from "../domain/timeline-service.js";
 import { createRoutes } from "../http/routes.js";
 import { InMemoryFoodCatalog } from "./in-memory-food-catalog.js";
 import { createInMemoryRepositories } from "./in-memory-repositories.js";
+import { recordingLogger } from "./recording-logger.js";
 import { sequentialIds } from "./sequential-ids.js";
 import { signedIn, TEST_DATA_KEY, testAiConnections } from "./signed-in.js";
 import { testBuild } from "./test-catalog.js";
@@ -95,7 +99,7 @@ const answeredWith =
         type: "error",
         error: { type: "overloaded_error", message: "Overloaded" },
       },
-      { status, headers: { "retry-after-ms": "0" } },
+      { status, headers: { "retry-after-ms": "1" } },
     );
 
 function scripted(replies: Reply[]): typeof fetch {
@@ -110,9 +114,12 @@ function scripted(replies: Reply[]): typeof fetch {
 
 describe("a calculation the model does not finish", () => {
   let repositories: Repositories;
+  let logger: Logger;
+  let records: LogRecord[];
 
   beforeEach(async () => {
     repositories = createInMemoryRepositories();
+    ({ logger, records } = recordingLogger());
     await repositories.settings.save({
       ...DEFAULT_SETTINGS,
       meal_windows: [
@@ -131,7 +138,9 @@ describe("a calculation the model does not finish", () => {
     await aiConnections.connect(TEST_DATA_KEY, "sk-ant-test");
     const newId = sequentialIds();
     const parser = new MeteredFoodParser(
-      new KeyedFoodParser(new AnthropicFoodParser(foodCatalog, model)),
+      new KeyedFoodParser(
+        new AnthropicFoodParser(foodCatalog, model, logger, systemClock),
+      ),
       repositories.modelUsage,
       systemClock,
     );
@@ -236,6 +245,44 @@ describe("a calculation the model does not finish", () => {
   it("says Anthropic is busy when it keeps rate limiting", async () => {
     const { body } = await calculateWith(scripted([answeredWith(429)]));
     expect(body.code).toBe("ai_busy");
+  });
+
+  it(`stops before ${MODEL_REQUESTS_PER_CALCULATION} requests to Anthropic, under the Workers Free limit of 50 subrequests`, async () => {
+    const round = [
+      answeredWith(529),
+      answeredWith(529),
+      stoppedWith("max_tokens"),
+      answeredWith(529),
+      answeredWith(529),
+      streamedStop("tool_use"),
+    ];
+    let requests = 0;
+    const { body } = await calculateWith(async () => {
+      const reply = round[requests % round.length];
+      requests += 1;
+      if (!reply) throw new Error("No scripted reply");
+      return reply();
+    });
+    expect(body.code).toBe("calculation_unfinished");
+    expect(requests).toBeLessThanOrEqual(MODEL_REQUESTS_PER_CALCULATION);
+  });
+
+  it("logs how far it got: rounds, requests to Anthropic, searches and the outcome", async () => {
+    await calculateWith(
+      scripted([
+        searchFor("bread rye seeded"),
+        stoppedWith("max_tokens"),
+        streamedStop("max_tokens"),
+      ]),
+    );
+    const calculation = records.find((r) => r.event === "calculation");
+    expect(calculation).toMatchObject({
+      outcome: "calculation_unfinished",
+      rounds: 2,
+      model_requests: 3,
+      searches: 1,
+      input_tokens: 3000,
+    });
   });
 
   it("says Anthropic could not be reached when the network fails", async () => {

@@ -53,6 +53,7 @@ With Nix, `nix build` gives `result/bin/tashi`, which takes the same options. `t
 The server writes one JSON object per event. On Cloudflare they go to Workers Logs, which `wrangler.jsonc` turns on with query strings redacted, so the setup token stays out; the Worker's **Observability** tab shows them for 3 days on the Free plan. Traces are on too: each request shows its D1 queries and fetches with their timings. Each invocation's own log records its CPU time (`$workers.cpuTimeMs`) and outcome (`$workers.outcome`, `exceededCpu` past the 10 ms limit). The Node server writes them to standard output, warnings and errors to standard error, one line each.
 
 - `request`: each API request, with method, path, status and duration. A 5xx is logged as an error. Calculations wait on Anthropic for several seconds, so a long duration alone is not a warning.
+- `calculation`: the end of each calculation, with its outcome (`ok`, `needs_clarification`, `rejected` or the failure code), duration, rounds with the model, requests to Anthropic counting retries, searches, model and tokens. A streamed calculation's `request` line ends when the stream opens, so this is where its length shows. `calculation_failed`: a failed one, with what the model had looked up.
 - `request_failed`: an unexpected error, with its message, causes and stack. `request_refused`: a refusal the user sees, such as a missing meal window, by its code.
 - `signed_in`, `sign_in_failed`, `sign_in_throttled`, `set_up`.
 - `started` (Worker): the migrations it applied and the catalog release. `catalog_loaded` and `listening` (Node).
@@ -78,6 +79,7 @@ The design:
 - **Statements stay small.** Tashi's own D1 dialect for Kysely (`data/d1`) and its write batch refuse a statement over 100 parameters, as D1 does, so local tests fail where Cloudflare would; inserts of many rows are split to fit. Instants are checked with `strftime`, since D1 refuses `GLOB` patterns over 50 characters.
 - **Migrations run on start**: on the first request a Worker serves, and when the Node server starts. When two Workers start at once and both apply a migration, the one that loses finds it applied and carries on.
 - **Export and import** go through the API in small requests: "Download a copy" reads settings, history and remembered foods page by page into one JSON file (`tashi-diary`, version 1), and "Replace with a copy" sends it back 5 entries at a time, meals first. The file holds no key. If an import stops, loading the file again starts over.
+- **A calculation makes at most 40 requests to Anthropic**, counting the SDK's retries, so it stays under the 50 subrequests a Worker on the Free plan may make per request. A calculation that reaches the limit stops as unfinished.
 - **Passwords use PBKDF2 through WebCrypto**, which is native code on Workers, at an iteration count that fits the CPU budget ([authentication.md](authentication.md#iterations)).
 
 Testing:
@@ -90,7 +92,6 @@ Testing:
 
 Open questions:
 
-- D1 runs at most 50 queries per Worker invocation on the Free plan. Whether each statement of a `batch()` counts is not documented; import requests carry 5 entries until a deploy shows how much room there is.
 - Whether CPU spent at Worker startup (parsing the search index) stays out of the first request's 10 ms, and whether fetches through the assets binding count toward the 50 subrequests of the Free plan.
 
 ## Not built yet

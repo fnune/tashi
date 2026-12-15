@@ -58,7 +58,7 @@ export function createApp({
     verify: anthropicAcceptsKey,
   });
   const parser = new KeyedFoodParser(
-    new AnthropicFoodParser(foodCatalog, fetch),
+    new AnthropicFoodParser(foodCatalog, fetch, logger, clock),
   );
   const calculator = new Calculator(
     new MeteredFoodParser(parser, repositories.modelUsage, clock),

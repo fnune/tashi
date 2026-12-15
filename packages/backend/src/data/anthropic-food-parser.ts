@@ -7,12 +7,14 @@ import type {
 } from "@tashi/shared";
 import { z } from "zod";
 import type { AiConnection } from "../domain/ai-connections.js";
+import type { Clock } from "../domain/clock.js";
 import {
   CalculationFailedError,
   type CalculationFailure,
 } from "../domain/errors.js";
 import type { FoodCatalog } from "../domain/food-catalog.js";
 import type { FoodParser, ParseOutcome } from "../domain/food-parser.js";
+import type { Logger } from "../domain/logger.js";
 import type { ModelUsage } from "../domain/model-usage.js";
 import { DEFAULT_MODEL } from "../domain/models.js";
 
@@ -99,6 +101,8 @@ const MAX_TOKENS = 16_000;
 // Above about 21,000 tokens the SDK refuses non-streaming requests.
 const MAX_TOKENS_RETRY = 32_000;
 const MAX_VOCAB_ENTRIES = 50;
+const MODEL_RETRIES = 2;
+export const MODEL_REQUESTS_PER_CALCULATION = 40;
 
 function buildVocabPrompt(vocabulary: FoodVocabEntry[]): string {
   if (vocabulary.length === 0) return "";
@@ -162,10 +166,19 @@ function coerceEnvelope(value: unknown): ParsedEnvelope | null {
   return null;
 }
 
+interface CalculationRun {
+  rounds: number;
+  modelRequests: number;
+  searches: number;
+  usage: ModelUsage | null;
+}
+
 export class AnthropicFoodParser implements FoodParser {
   constructor(
     private foodCatalog: FoodCatalog,
     private fetch: typeof globalThis.fetch,
+    private logger: Logger,
+    private clock: Clock,
   ) {}
 
   async parse(
@@ -175,10 +188,58 @@ export class AnthropicFoodParser implements FoodParser {
     connection: AiConnection | null,
     onStep: (step: CalculationStep) => void = () => {},
   ): Promise<ParseOutcome> {
+    const startedAt = this.clock().getTime();
+    const run: CalculationRun = {
+      rounds: 0,
+      modelRequests: 0,
+      searches: 0,
+      usage: null,
+    };
+    let outcome = "failed";
+    try {
+      const parsed = await this.run(
+        foodDescription,
+        vocabulary,
+        language,
+        connection,
+        onStep,
+        run,
+      );
+      outcome = parsed.status;
+      return parsed;
+    } catch (error) {
+      if (error instanceof CalculationFailedError) outcome = error.code;
+      throw error;
+    } finally {
+      this.logger.info("calculation", {
+        outcome,
+        duration_ms: this.clock().getTime() - startedAt,
+        rounds: run.rounds,
+        model_requests: run.modelRequests,
+        searches: run.searches,
+        model: run.usage?.model,
+        input_tokens: run.usage?.inputTokens,
+        output_tokens: run.usage?.outputTokens,
+      });
+    }
+  }
+
+  private async run(
+    foodDescription: string,
+    vocabulary: FoodVocabEntry[],
+    language: "en" | "es",
+    connection: AiConnection | null,
+    onStep: (step: CalculationStep) => void,
+    run: CalculationRun,
+  ): Promise<ParseOutcome> {
     onStep({ type: "reading" });
     const client = new Anthropic({
       apiKey: connection?.apiKey,
-      fetch: this.fetch,
+      maxRetries: MODEL_RETRIES,
+      fetch: (input, init) => {
+        run.modelRequests += 1;
+        return this.fetch(input, init);
+      },
     });
     const model = connection?.model ?? DEFAULT_MODEL;
     const messages: Anthropic.Messages.MessageParam[] = [
@@ -203,6 +264,7 @@ export class AnthropicFoodParser implements FoodParser {
       cacheWriteTokens: 0,
       cacheReadTokens: 0,
     };
+    run.usage = usage;
 
     const lookedUp = () => [...new Set(searches.map((search) => search.query))];
     const fail = (
@@ -212,6 +274,15 @@ export class AnthropicFoodParser implements FoodParser {
     ): CalculationFailedError =>
       new CalculationFailedError(code, message, lookedUp(), usage, { cause });
     const ask = async (maxTokens: number) => {
+      if (
+        run.modelRequests + MODEL_RETRIES + 1 >
+        MODEL_REQUESTS_PER_CALCULATION
+      ) {
+        throw fail(
+          "calculation_unfinished",
+          `The model was still working after ${run.modelRequests} requests to Anthropic`,
+        );
+      }
       const request = {
         model,
         max_tokens: maxTokens,
@@ -236,6 +307,7 @@ export class AnthropicFoodParser implements FoodParser {
     };
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+      run.rounds = round + 1;
       let response = await ask(MAX_TOKENS);
       if (response.stop_reason === "max_tokens") {
         onStep({ type: "taking_longer" });
@@ -312,6 +384,7 @@ export class AnthropicFoodParser implements FoodParser {
           onStep({ type: "looking_up", query: input.query });
           const formatted = await this.foodCatalog.search(input.query, 10);
 
+          run.searches += 1;
           searches.push({
             query: input.query,
             results: formatted.map((r) => ({

@@ -164,7 +164,12 @@ async function coldApp() {
   const clock: Clock = () => now;
   const newId = sequentialIds();
   const catalog = coldCatalog();
-  const parser = new AnthropicFoodParser(catalog, scriptedModel());
+  const parser = new AnthropicFoodParser(
+    catalog,
+    scriptedModel(),
+    silentLogger,
+    clock,
+  );
   const aiConnections = testAiConnections(repositories);
   await aiConnections.connect(TEST_DATA_KEY, "sk-ant-budget");
   const app = signedIn(
