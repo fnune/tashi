@@ -56,7 +56,7 @@ The server writes one JSON object per event. On Cloudflare they go to Workers Lo
 - `request_failed`: an unexpected error, with its message, causes and stack. `request_refused`: a refusal the user sees, such as a missing meal window, by its code.
 - `signed_in`, `sign_in_failed`, `sign_in_throttled`, `set_up`.
 - `started` (Worker): the migrations it applied and the catalog release. `catalog_loaded` and `listening` (Node).
-- `d1_query_slow`: a D1 query or batch over 500 ms. `d1_query_timed_out`: one D1 did not answer within 10 s, which fails its request with a 500 instead of leaving it waiting.
+- `d1_query_slow`: a D1 query or batch over 500 ms. `d1_query_timed_out`: one D1 did not answer within 10 s, which fails its request with a 500 instead of leaving it waiting. `d1_write_retried`: a batch D1 refused before running it, tried again.
 
 Log lines never carry names, passwords or diary data. D1 statements are logged without their parameters.
 
@@ -74,9 +74,9 @@ The design:
 
 - **The catalog is static files.** `pnpm build:catalog` turns `data/foods.db` into `search.json`, a stemmed word index with a short summary of each food (1.7 MB, 469 KB gzipped), and the full foods in shards of 16, stamped with the release. On Workers the index is bundled with the Worker and the shards are static assets; on Node both are read from disk. Search runs in memory, and a meal reads one shard per food it uses. The server reads the index with a hand-written check (9 to 32 ms, where zod took 62 to 242 ms) and refuses to start without a built catalog.
 - **Meal items keep snapshots.** When a meal is logged, the server copies the values it calculates with (name, nutrients, serving) from the deployed catalog into the meal item, with `source`, `external_id` and the release as a plain reference. `food_vocabulary` uses the same reference and falls back to search when a release drops the entry.
-- **Writes go through a batch.** Repositories read first, then send all writes together (`WriteBatch`), as a D1 `batch()` on Workers or a transaction on Node. The batch accepts only inserts, updates and deletes, so a read inside one does not compile. With one person writing, read-then-batch is an acceptable race.
+- **Writes go through a batch.** Repositories read first, then send all writes together (`WriteBatch`), as a D1 `batch()` on Workers or a transaction on Node. The batch accepts only inserts, updates and deletes, so a read inside one does not compile. With one person writing, read-then-batch is an acceptable race. On D1 a batch is tried again, up to 3 times, only when D1 answers that it restarted or is overloaded before running it; after other failures, such as a dropped connection, the batch may have run, so it is not repeated. Meals and manual entries carry ids the app makes, so the app can repeat a request whose answer it lost without storing the entry twice.
 - **Statements stay small.** Tashi's own D1 dialect for Kysely (`data/d1`) and its write batch refuse a statement over 100 parameters, as D1 does, so local tests fail where Cloudflare would; inserts of many rows are split to fit. Instants are checked with `strftime`, since D1 refuses `GLOB` patterns over 50 characters.
-- **Migrations run on start**: on the first request a Worker serves, and when the Node server starts.
+- **Migrations run on start**: on the first request a Worker serves, and when the Node server starts. When two Workers start at once and both apply a migration, the one that loses finds it applied and carries on.
 - **Export and import** go through the API in small requests: "Download a copy" reads settings, history and remembered foods page by page into one JSON file (`tashi-diary`, version 1), and "Replace with a copy" sends it back 5 entries at a time, meals first. The file holds no key. If an import stops, loading the file again starts over.
 - **Passwords use PBKDF2 through WebCrypto**, which is native code on Workers, at an iteration count that fits the CPU budget ([authentication.md](authentication.md#iterations)).
 
