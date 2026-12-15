@@ -19,3 +19,35 @@ jobs:
       - run: pnpm check
       - run: pnpm typecheck
       - run: pnpm test:unit
+
+  e2e:
+    name: Browser tests
+    runs-on: bilbo
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble
+    env:
+      E2E_WORKERS: 2
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --store-dir ~/.local/share/pnpm/store
+      - run: pnpm test:e2e
+      - run: E2E_RUNTIME=node pnpm --filter @tashi/e2e test
+
+  nix:
+    name: Nix package
+    runs-on: bilbo
+    container:
+      image: docker.io/nixos/nix:latest
+    env:
+      NIX_CONFIG: |
+        experimental-features = nix-command flakes
+        sandbox = false
+    steps:
+      - run: nix profile install nixpkgs#nodejs_22
+      - uses: https://data.forgejo.org/actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: nix build .#default --print-build-logs
