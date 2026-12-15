@@ -24,7 +24,7 @@ import {
 import { systemClock } from "./domain/clock.js";
 import { randomId } from "./domain/ids.js";
 import { structuredLogger } from "./domain/logger.js";
-import { setupLinkLines, setupLinkMessage } from "./setup-link.js";
+import { setupLink, setupLinkMessage } from "./setup-link.js";
 
 function optionsOrExit() {
   try {
@@ -81,13 +81,13 @@ const { app, authentication } = createApp({
 });
 if (!(await authentication.isClaimed())) {
   console.log(
-    setupLinkMessage([
-      ...setupLinkLines(
+    setupLinkMessage(
+      setupLink(
         `http://localhost:${config.port}${basePath}/setup?token=${setup.token}`,
+        undefined,
+        ["Behind another address, keep the part from /setup onwards."],
       ),
-      "Behind another address, keep the part from /setup onwards.",
-      "",
-    ]),
+    ),
   );
 }
 

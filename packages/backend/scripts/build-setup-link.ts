@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { newSetupToken } from "../src/domain/auth/setup-token.js";
-import { setupLinkLines, setupLinkMessage } from "../src/setup-link.js";
+import { setupLink, setupLinkMessage } from "../src/setup-link.js";
 
 const [wranglerConfig, output] = process.argv.slice(2);
 if (!wranglerConfig || !output) {
@@ -21,13 +21,15 @@ const path = `/setup?token=${token}`;
 console.log(
   setupLinkMessage(
     address
-      ? setupLinkLines(`${address}${path}`)
-      : [
-          ...setupLinkLines(`<your Tashi address>${path}`),
-          "Your Tashi address is the https://…workers.dev address at the end",
-          "of this log. Put it in front of /setup.",
-          "",
-        ],
+      ? setupLink(`${address}${path}`)
+      : setupLink(
+          path,
+          "Put your Tashi address in front of this and open it:",
+          [
+            "Your Tashi address is the https://…workers.dev address at the",
+            "end of this log.",
+          ],
+        ),
   ),
 );
 
